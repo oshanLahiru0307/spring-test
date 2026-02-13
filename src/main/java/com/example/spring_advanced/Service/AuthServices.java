@@ -34,39 +34,38 @@ public class AuthServices {
 
     //method for user login
     public LoginResponseDTO login(LoginRequestDTO loginRequestDTO) {
-        try{
-            String username = loginRequestDTO.getUsername();
-            UserEntity user = userRepo.findByUsername(username).orElse(null);
-            if(user == null){
-                return new LoginResponseDTO("", LocalDateTime.now(), "user not found", "Login failed for user: " + username);
-            }
-            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginRequestDTO.getUsername(), loginRequestDTO.getPassword()));
-            Map<String, Object> claims = new HashMap<>();
-            claims.put("username", username);
-            String token = jwtService.getToken(claims, loginRequestDTO.getUsername());
-            return new LoginResponseDTO(token, LocalDateTime.now(), null, "Login successful for user: " + username);
-        }catch(Exception e){
-            throw new RuntimeException(e.getMessage());
+        String username = loginRequestDTO.getUsername();
+        UserEntity user = userRepo.findByUsername(username).orElse(null);
+        if (user == null) {
+            return new LoginResponseDTO("", LocalDateTime.now(), "user not found", "Login failed for user: " + username);
         }
 
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(loginRequestDTO.getUsername(), loginRequestDTO.getPassword())
+            );
+        } catch (Exception e) {
+            return new LoginResponseDTO("", LocalDateTime.now(), "invalid credentials", "Login failed for user: " + username);
+        }
+
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("username", username);
+        String token = jwtService.getToken(claims, username);
+        return new LoginResponseDTO(token, LocalDateTime.now(), null, "Login successful for user: " + username);
     }
 
     //method for user registration
     public RegisterResponseDTO register(RegisterRequestDTO registerRequestDTO) {
-        try{
-            UserEntity user = userRepo.findByUsername(registerRequestDTO.getUsername()).orElse(null);
-            if(user != null){
-                System.out.println(user.getUsername());
-                return new RegisterResponseDTO("User already exists", "Registration failed for user: " + registerRequestDTO.getUsername());
-            }
-            UserEntity userEntity = new UserEntity();
-            userEntity.setUsername(registerRequestDTO.getUsername());
-            userEntity.setPassword(passwordEncoder.encode(registerRequestDTO.getPassword()));
-            userRepo.save(userEntity);
-            return new RegisterResponseDTO(null, "Registration successful for user: " + registerRequestDTO.getUsername());
-        }catch(Exception e){
-            throw new RuntimeException("Error in user registration "+e.getMessage());
+        UserEntity user = userRepo.findByUsername(registerRequestDTO.getUsername()).orElse(null);
+        if (user != null) {
+            return new RegisterResponseDTO("User already exists", "Registration failed for user: " + registerRequestDTO.getUsername());
         }
+
+        UserEntity userEntity = new UserEntity();
+        userEntity.setUsername(registerRequestDTO.getUsername());
+        userEntity.setPassword(passwordEncoder.encode(registerRequestDTO.getPassword()));
+        userRepo.save(userEntity);
+        return new RegisterResponseDTO(null, "Registration successful for user: " + registerRequestDTO.getUsername());
     }
 
 }
